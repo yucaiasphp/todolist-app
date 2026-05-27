@@ -129,102 +129,106 @@ export default function TaskModal() {
         </div>
         <form onSubmit={handleSubmit}>
           <div className="modal-body">
-            <div className="form-group">
-              <label className="form-label">标题 *</label>
-              <input
-                type="text"
-                className="form-input"
-                value={form.title}
-                onChange={e => setForm({ ...form, title: e.target.value })}
-                placeholder="输入任务标题"
-                autoFocus
-              />
-            </div>
-
-            <div className="form-group">
-              <label className="form-label">工作域 *</label>
-              <select
-                className="form-select"
-                value={form.domain}
-                onChange={e => setForm({ ...form, domain: e.target.value, contact_id: '', contact_name: '' })}
-              >
-                {domainKeys.map(d => (
-                  <option key={d} value={d}>{d}</option>
-                ))}
-              </select>
-            </div>
-
-            <div className="form-group">
-              <label className="form-label">关系人（可填可选）</label>
-              <div style={{ position: 'relative' }}>
+            {/* Row 1: Title + Priority */}
+            <div className="form-row">
+              <div className="form-group form-group-grow">
+                <label className="form-label">标题 *</label>
                 <input
-                  ref={contactRef}
                   type="text"
                   className="form-input"
-                  value={form.contact_name}
-                  onChange={e => handleContactInput(e.target.value)}
-                  onFocus={() => setShowSuggestions(true)}
-                  onBlur={() => setTimeout(() => setShowSuggestions(false), 200)}
-                  placeholder="输入或选择关系人"
+                  value={form.title}
+                  onChange={e => setForm({ ...form, title: e.target.value })}
+                  placeholder="输入任务标题"
+                  autoFocus
                 />
-                {showSuggestions && contactSuggestions.length > 0 && (
-                  <div style={{
-                    position: 'absolute',
-                    top: '100%',
-                    left: 0,
-                    right: 0,
-                    background: 'var(--bg-surface)',
-                    border: '1px solid var(--border)',
-                    borderRadius: 'var(--radius)',
-                    marginTop: 4,
-                    maxHeight: 160,
-                    overflowY: 'auto',
-                    zIndex: 10,
-                    boxShadow: 'var(--shadow-md)',
-                  }}>
-                    {contactSuggestions.map(c => (
-                      <div
-                        key={c.id}
-                        onMouseDown={() => handleContactSelect(c)}
-                        style={{
-                          padding: '8px 12px',
-                          cursor: 'pointer',
-                          fontSize: 13,
-                          borderBottom: '1px solid var(--border-light)',
-                          transition: 'background 0.1s',
-                        }}
-                        onMouseEnter={e => e.currentTarget.style.background = 'var(--bg-hover)'}
-                        onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
-                      >
-                        <span style={{ fontWeight: 500 }}>{c.name}</span>
-                        {c.note && (
-                          <span style={{ color: 'var(--text-muted)', marginLeft: 8, fontSize: 12 }}>
-                            {c.note}
-                          </span>
-                        )}
-                      </div>
-                    ))}
+              </div>
+              <div className="form-group form-group-fixed">
+                <label className="form-label">优先级</label>
+                <select
+                  className="form-select"
+                  value={form.priority}
+                  onChange={e => setForm({ ...form, priority: e.target.value })}
+                >
+                  <option value="low">低</option>
+                  <option value="normal">中</option>
+                  <option value="high">高</option>
+                </select>
+              </div>
+            </div>
+
+            {/* Row 2: Domain + Contact */}
+            <div className="form-row">
+              <div className="form-group form-group-fixed">
+                <label className="form-label">工作域 *</label>
+                <select
+                  className="form-select"
+                  value={form.domain}
+                  onChange={e => setForm({ ...form, domain: e.target.value, contact_id: '', contact_name: '' })}
+                >
+                  {domainKeys.map(d => (
+                    <option key={d} value={d}>{d}</option>
+                  ))}
+                </select>
+              </div>
+              <div className="form-group form-group-grow">
+                <label className="form-label">关系人（可填可选）</label>
+                <div style={{ position: 'relative' }}>
+                  <input
+                    ref={contactRef}
+                    type="text"
+                    className="form-input"
+                    value={form.contact_name}
+                    onChange={e => handleContactInput(e.target.value)}
+                    onFocus={() => setShowSuggestions(true)}
+                    onBlur={() => setTimeout(() => setShowSuggestions(false), 200)}
+                    placeholder="输入或选择关系人"
+                  />
+                  {showSuggestions && contactSuggestions.length > 0 && (
+                    <div style={{
+                      position: 'absolute',
+                      top: '100%',
+                      left: 0,
+                      right: 0,
+                      background: 'var(--bg-surface)',
+                      border: '1px solid var(--border)',
+                      borderRadius: 'var(--radius)',
+                      marginTop: 4,
+                      maxHeight: 160,
+                      overflowY: 'auto',
+                      zIndex: 10,
+                      boxShadow: 'var(--shadow-md)',
+                    }}>
+                      {contactSuggestions.map(c => (
+                        <div
+                          key={c.id}
+                          onMouseDown={() => handleContactSelect(c)}
+                          style={{
+                            padding: '8px 12px',
+                            cursor: 'pointer',
+                            fontSize: 13,
+                            borderBottom: '1px solid var(--border-light)',
+                            transition: 'background 0.1s',
+                          }}
+                          onMouseEnter={e => e.currentTarget.style.background = 'var(--bg-hover)'}
+                          onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
+                        >
+                          <span style={{ fontWeight: 500 }}>{c.name}</span>
+                          {c.note && (
+                            <span style={{ color: 'var(--text-muted)', marginLeft: 8, fontSize: 12 }}>
+                              {c.note}
+                            </span>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+                {!form.contact_id && form.contact_name.trim() && !filteredContacts.find(c => c.name === form.contact_name.trim()) && (
+                  <div style={{ fontSize: 11, color: 'var(--accent-500)', marginTop: 4 }}>
+                    + 将自动创建新关系人"{form.contact_name.trim()}"
                   </div>
                 )}
               </div>
-              {!form.contact_id && form.contact_name.trim() && !filteredContacts.find(c => c.name === form.contact_name.trim()) && (
-                <div style={{ fontSize: 11, color: 'var(--accent-500)', marginTop: 4 }}>
-                  + 将自动创建新关系人"{form.contact_name.trim()}"
-                </div>
-              )}
-            </div>
-
-            <div className="form-group">
-              <label className="form-label">优先级</label>
-              <select
-                className="form-select"
-                value={form.priority}
-                onChange={e => setForm({ ...form, priority: e.target.value })}
-              >
-                <option value="low">低</option>
-                <option value="normal">中</option>
-                <option value="high">高</option>
-              </select>
             </div>
 
             <div className="form-group">
