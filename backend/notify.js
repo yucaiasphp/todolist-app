@@ -27,7 +27,7 @@ async function getTenantToken(appId, appSecret) {
           if (json.code === 0) {
             tokenCache = {
               token: json.tenant_access_token,
-              expiresAt: Date.now() + (json.expire - 300) * 1000, // refresh 5min early
+              expiresAt: Date.now() + (json.expire - 300) * 1000,
             };
             resolve(json.tenant_access_token);
           } else {
@@ -88,7 +88,7 @@ async function sendFeishuMessage({ appId, appSecret, receiveId, receiveIdType, m
 }
 
 /**
- * Send a task reminder card to Feishu
+ * Send a task reminder card to Feishu (with action buttons)
  */
 async function sendTaskReminder(config, task) {
   const domainLabel = task.domain_label || task.domain;
@@ -117,7 +117,24 @@ async function sendTaskReminder(config, task) {
       {
         tag: 'note',
         elements: [
-          { tag: 'plain_text', content: `提醒时间：${remindAtStr}` },
+          { tag: 'plain_text', content: `提醒时间：${remindAtStr} | 每日提醒` },
+        ],
+      },
+      {
+        tag: 'action',
+        actions: [
+          {
+            tag: 'button',
+            text: { tag: 'plain_text', content: '✅ 已完成' },
+            type: 'primary',
+            value: JSON.stringify({ task_id: task.id, action: 'completed' }),
+          },
+          {
+            tag: 'button',
+            text: { tag: 'plain_text', content: '⏰ 待完成' },
+            type: 'default',
+            value: JSON.stringify({ task_id: task.id, action: 'remind_tomorrow' }),
+          },
         ],
       },
     ],

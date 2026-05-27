@@ -28,6 +28,7 @@ app.use('/api/tasks', tasksRouter);
 app.use('/api/contacts', contactsRouter);
 app.use('/api/domains', domainsRouter);
 app.use('/api/settings', settingsRouter);
+app.use('/api/feishu/card-action', require('./routes/feishu-card'));
 app.use('/api/admin', authMiddleware, adminRouter);
 
 app.use((err, req, res, next) => {
