@@ -6,7 +6,7 @@ export default function TaskModal() {
   const {
     showTaskModal, editingTask, closeTaskModal,
     createTask, updateTask, contacts, fetchContacts,
-    domains, domainLabels, createContact
+    domains, domainLabels, createContact, fetchDomains
   } = useStore();
 
   const [form, setForm] = useState({
@@ -27,6 +27,7 @@ export default function TaskModal() {
   useEffect(() => {
     if (showTaskModal) {
       fetchContacts();
+      fetchDomains();
       if (editingTask) {
         setForm({
           title: editingTask.title || '',
