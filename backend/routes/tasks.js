@@ -27,7 +27,7 @@ function toUTC(remind_at) {
 
 // Get all tasks with optional filters
 router.get('/', (req, res) => {
-  const { domain, status, priority, search, limit = 100, offset = 0 } = req.query;
+  const { domain, status, priority, search, sort, limit = 100, offset = 0 } = req.query;
   let sql = `
     SELECT t.*, c.name as contact_name, c.domain as contact_domain
     FROM tasks t
@@ -53,7 +53,8 @@ router.get('/', (req, res) => {
     params.push(`%${search}%`, `%${search}%`);
   }
 
-  sql += ' ORDER BY t.created_at DESC LIMIT ? OFFSET ?';
+  const sortCol = sort === 'updated_at' ? 't.updated_at' : 't.created_at';
+  sql += ' ORDER BY ' + sortCol + ' DESC LIMIT ? OFFSET ?';
   params.push(parseInt(limit), parseInt(offset));
 
   const tasks = db.prepare(sql).all(...params);

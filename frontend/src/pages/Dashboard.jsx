@@ -5,12 +5,12 @@ import dayjs from 'dayjs';
 const PRIORITY_LABELS = { high: '高优先级', normal: '普通', low: '低优先级' };
 
 export default function Dashboard() {
-  const { stats, fetchStats, tasks, fetchTasks, setCurrentPage, setActiveDomain, domainLabels } = useStore();
+  const { stats, fetchStats, tasks, fetchTasks, setCurrentPage, setActiveDomain, domainLabels, openTaskModal } = useStore();
   const [detailTask, setDetailTask] = useState(null);
 
   useEffect(() => {
     fetchStats();
-    fetchTasks({ limit: 5, status: 'pending' });
+    fetchTasks({ limit: 5, sort: 'updated_at' });
   }, []);
 
   if (!stats) {
@@ -24,6 +24,14 @@ export default function Dashboard() {
 
   return (
     <div>
+      {/* Header */}
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
+        <span style={{ fontSize: 13, color: 'var(--text-muted)' }}></span>
+        <button className="btn btn-primary" onClick={() => openTaskModal()} style={{ fontSize: 13, padding: '6px 14px' }}>
+          + 新建任务
+        </button>
+      </div>
+
       {/* Stats */}
       <div className="stats-grid">
         <div className="stat-card blue">
