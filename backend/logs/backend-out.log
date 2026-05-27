@@ -62,3 +62,12 @@
 2026-05-27 09:26:41: [Feishu Card] No action object
 2026-05-27 09:29:06: Todolist API running on port 6000
 2026-05-27 09:29:06: [Scheduler] Started (checking every 30s)
+2026-05-27 11:47:29: [Feishu Card] Action: completed, Task: 22, User: ou_ee746008baf40afeceabb47ebfeb6877
+2026-05-27 11:47:29: [Feishu Card] Task #22 marked completed (changed: 1)
+2026-05-27 11:50:09: [Scheduler] ✓ Daily reminder sent for task #23: 111测试 (2026-05-27)
+2026-05-27 11:50:19: [Feishu Card] Action: completed, Task: 23, User: ou_ee746008baf40afeceabb47ebfeb6877
+2026-05-27 11:50:19: [Feishu Card] Task #23 marked completed (changed: 1)
+2026-05-27 11:50:51: [Feishu Card] Action: remind_tomorrow, Task: 23, User: ou_ee746008baf40afeceabb47ebfeb6877
+2026-05-27 11:50:51: [Feishu Card] Task #23 will remind again tomorrow
+2026-05-27 11:55:56: Todolist API running on port 6000
+2026-05-27 11:55:56: [Scheduler] Started (checking every 30s)

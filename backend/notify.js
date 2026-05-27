@@ -1,13 +1,15 @@
 const https = require('https');
 
-let tokenCache = { token: null, expiresAt: 0 };
+// Per-appId token cache (prevents token cross-contamination between users)
+const tokenCacheMap = new Map();
 
 /**
- * Get tenant_access_token (cached)
+ * Get tenant_access_token (cached per appId)
  */
 async function getTenantToken(appId, appSecret) {
-  if (tokenCache.token && Date.now() < tokenCache.expiresAt) {
-    return tokenCache.token;
+  const cached = tokenCacheMap.get(appId);
+  if (cached && Date.now() < cached.expiresAt) {
+    return cached.token;
   }
 
   const body = JSON.stringify({ app_id: appId, app_secret: appSecret });
@@ -25,10 +27,10 @@ async function getTenantToken(appId, appSecret) {
         try {
           const json = JSON.parse(data);
           if (json.code === 0) {
-            tokenCache = {
+            tokenCacheMap.set(appId, {
               token: json.tenant_access_token,
               expiresAt: Date.now() + (json.expire - 300) * 1000,
-            };
+            });
             resolve(json.tenant_access_token);
           } else {
             reject(new Error(`Token error: ${json.msg}`));

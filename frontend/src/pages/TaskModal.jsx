@@ -51,7 +51,7 @@ export default function TaskModal() {
   if (!showTaskModal) return null;
 
   const filteredContacts = contacts.filter(c =>
-    form.domain === '个人事项' || (c.domains || [c.domain]).includes(form.domain)
+    form.domain === '个人事项' || (c.domains.length > 0 ? c.domains : [c.domain]).includes(form.domain)
   );
 
   // Filter suggestions based on typed text
