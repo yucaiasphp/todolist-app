@@ -50,3 +50,9 @@
 2026-05-27 08:13:06: [Feishu Card] No action value, ignoring
 2026-05-27 08:28:47: Todolist API running on port 6000
 2026-05-27 08:28:47: [Scheduler] Started (checking every 30s)
+2026-05-27 09:15:19: [Scheduler] ✓ Daily reminder sent for task #22: 测试 (2026-05-27)
+2026-05-27 09:15:51: [Feishu Card] No action value, ignoring
+2026-05-27 09:19:20: [Scheduler] ✓ Daily reminder sent for task #22: 测试 (2026-05-27)
+2026-05-27 09:19:36: [Feishu Card] No action value, ignoring
+2026-05-27 09:21:10: Todolist API running on port 6000
+2026-05-27 09:21:10: [Scheduler] Started (checking every 30s)

@@ -6,22 +6,38 @@ let isRunning = false;
 let checkCount = 0;
 let started = false;
 
+const BEIJING_OFFSET_MS = 8 * 60 * 60 * 1000;
+
 /**
- * Get Beijing date string (YYYY-MM-DD) from a Date or ISO string
+ * Get Beijing date string (YYYY-MM-DD) from a Date
  */
-function getBeijingDate(dateInput) {
-  const d = typeof dateInput === 'string' ? new Date(dateInput) : dateInput;
-  // UTC+8
-  const offset = 8 * 60 * 60 * 1000;
-  return new Date(d.getTime() + offset).toISOString().slice(0, 10);
+function getBeijingDate(d) {
+  return new Date(d.getTime() + BEIJING_OFFSET_MS).toISOString().slice(0, 10);
+}
+
+/**
+ * Get Beijing HH:MM from a Date
+ */
+function getBeijingHHMM(d) {
+  return new Date(d.getTime() + BEIJING_OFFSET_MS).toISOString().slice(11, 16);
+}
+
+/**
+ * Parse remind_at string to get Beijing HH:MM
+ * remind_at is stored as UTC ISO string (e.g. "2026-05-27T09:17:00.000Z")
+ * User intended 17:17 Beijing time → stored as 09:17 UTC
+ * So we add 8h offset to get the original Beijing HH:MM
+ */
+function getRemindAtBeijingHHMM(remindAtStr) {
+  const d = new Date(remindAtStr);
+  return new Date(d.getTime() + BEIJING_OFFSET_MS).toISOString().slice(11, 16);
 }
 
 /**
  * Get current Beijing time as ISO-like string (for DB storage)
  */
 function getBeijingNow() {
-  const offset = 8 * 60 * 60 * 1000;
-  return new Date(Date.now() + offset).toISOString().replace('T', ' ').slice(0, 19);
+  return new Date(Date.now() + BEIJING_OFFSET_MS).toISOString().replace('T', ' ').slice(0, 19);
 }
 
 async function checkReminders() {
@@ -32,10 +48,7 @@ async function checkReminders() {
   try {
     const now = new Date();
     const todayStr = getBeijingDate(now);
-    // Current time as HH:MM for comparison with remind_at time portion
-    const offset = 8 * 60 * 60 * 1000;
-    const beijingNow = new Date(now.getTime() + offset);
-    const currentHHMM = beijingNow.toISOString().slice(11, 16); // "HH:MM"
+    const currentHHMM = getBeijingHHMM(now);
 
     const user = db.prepare(
       'SELECT feishu_app_id, feishu_app_secret, feishu_receive_id, feishu_receive_id_type FROM users WHERE notify_enabled = 1 AND feishu_app_id != ? AND feishu_app_secret != ? AND feishu_receive_id != ? LIMIT 1'
@@ -43,11 +56,6 @@ async function checkReminders() {
 
     if (!user) return;
 
-    // Find tasks that need daily reminder:
-    // - status = 'pending'
-    // - remind_at is set
-    // - last_daily_remind_date < today (or NULL)
-    // - current time >= remind_at's time portion (HH:MM)
     const dueTasks = db.prepare(`
       SELECT t.*, c.name as contact_name, d.label as domain_label
       FROM tasks t
@@ -60,15 +68,13 @@ async function checkReminders() {
     `).all(todayStr);
 
     for (const task of dueTasks) {
-      // Check if current time >= remind_at time portion
       try {
-        const remindAtStr = task.remind_at; // "YYYY-MM-DD HH:MM:SS" or ISO
-        const remindHHMM = remindAtStr.slice(11, 16); // "HH:MM"
+        // Convert remind_at (UTC) back to Beijing HH:MM for comparison
+        const remindHHMM = getRemindAtBeijingHHMM(task.remind_at);
         if (currentHHMM < remindHHMM) {
           continue; // Not yet time today
         }
       } catch (e) {
-        // If we can't parse, skip
         continue;
       }
 
