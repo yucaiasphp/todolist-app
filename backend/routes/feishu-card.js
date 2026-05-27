@@ -23,7 +23,9 @@ router.post('/', (req, res) => {
       return res.json({});
     }
 
-    const { task_id, action: actionType } = action.value;
+    // Safety parse: action.value may be a string (from old double-stringify) or object
+    const value = typeof action.value === 'string' ? JSON.parse(action.value) : action.value;
+    const { task_id, action: actionType } = value;
     const openId = body.open_id;
 
     console.log(`[Feishu Card] Action: ${actionType}, Task: ${task_id}, User: ${openId}`);
@@ -41,7 +43,6 @@ router.post('/', (req, res) => {
 
     if (actionType === 'remind_tomorrow') {
       // "待完成" — do nothing, scheduler will remind again tomorrow
-      // (scheduler checks last_daily_remind_date < today)
       console.log(`[Feishu Card] Task #${task_id} acknowledged, will remind again tomorrow`);
 
       return res.json({
