@@ -56,3 +56,9 @@
 2026-05-27 09:19:36: [Feishu Card] No action value, ignoring
 2026-05-27 09:21:10: Todolist API running on port 6000
 2026-05-27 09:21:10: [Scheduler] Started (checking every 30s)
+2026-05-27 09:25:22: Todolist API running on port 6000
+2026-05-27 09:25:22: [Scheduler] Started (checking every 30s)
+2026-05-27 09:26:41: [Feishu Card] Raw body: {"schema":"2.0","header":{"event_id":"2f24f523155336adc10bd8b6bc7d84ee","token":"0JEgmQEmhGrWhOmwiqCbLf1YYK73Eg1j","create_time":"1779873999895350","event_type":"card.action.trigger","tenant_key":"1acf0703931c1b82","app_id":"cli_a9202c37ea229cbd"},"event":{"operator":{"tenant_key":"1acf0703931c1b82","open_id":"ou_ee746008baf40afeceabb47ebfeb6877","union_id":"on_1e066583e8cc0f8d4ace35eebde5024b"},"token":"c-b887eaff7830c199e18ddee1cc22db6019a84be3","action":{"value":{"action":"completed","task_id
+2026-05-27 09:26:41: [Feishu Card] No action object
+2026-05-27 09:29:06: Todolist API running on port 6000
+2026-05-27 09:29:06: [Scheduler] Started (checking every 30s)
