@@ -8,10 +8,8 @@ let started = false;
 
 /**
  * Schema B (2026-06-03 fix): remind_at is a UTC ISO string.
- * - Scheduler compares remind_at UTC HH:MM with current UTC HH:MM directly
- * - No timezone offset manipulation
- *
- * Daily repeat: once a reminder is sent for a given (task, today_utc), don't send again.
+ * - Trigger condition: status=pending AND remind_at date <= today_utc AND current_utc_HHMM >= remind_at_HHMM AND (last_daily_remind_date IS NULL OR < today_utc)
+ * - "Daily repeat": once sent today, won't send again until tomorrow
  */
 
 function getUtcDateStr(d) {
@@ -24,6 +22,10 @@ function getUtcHHMM(d) {
 
 function getRemindAtUtcHHMM(remindAtStr) {
   return new Date(remindAtStr).toISOString().slice(11, 16);
+}
+
+function getRemindAtUtcDate(remindAtStr) {
+  return new Date(remindAtStr).toISOString().slice(0, 10);
 }
 
 function getUtcNowSql() {
@@ -46,7 +48,8 @@ async function checkReminders() {
 
     if (!user) return;
 
-    const dueTasks = db.prepare(`
+    // Filter 1: pending + has remind_at + not yet reminded today
+    const candidates = db.prepare(`
       SELECT t.*, c.name as contact_name, d.label as domain_label
       FROM tasks t
       LEFT JOIN contacts c ON t.contact_id = c.id
@@ -57,9 +60,17 @@ async function checkReminders() {
       ORDER BY t.remind_at ASC
     `).all(todayStr);
 
-    for (const task of dueTasks) {
+    for (const task of candidates) {
       try {
+        const remindDate = getRemindAtUtcDate(task.remind_at);
         const remindHHMM = getRemindAtUtcHHMM(task.remind_at);
+
+        // Filter 2: remind_at's UTC date must be <= today_utc
+        // (otherwise it's a future-dated task, don't trigger yet)
+        if (remindDate > todayStr) {
+          continue;
+        }
+        // Filter 3: current UTC HH:MM must be >= remind_at HH:MM
         if (currentHHMM < remindHHMM) {
           continue;
         }
@@ -100,7 +111,7 @@ function startScheduler(intervalMs) {
   started = true;
   intervalMs = intervalMs || 30000;
 
-  console.log('[Scheduler] Started (checking every ' + (intervalMs / 1000) + 's, UTC-based)');
+  console.log('[Scheduler] Started (checking every ' + (intervalMs / 1000) + 's, UTC-based, future-date guarded)');
   checkReminders().then(function () {
     scheduleNext(intervalMs);
   }).catch(function (err) {
