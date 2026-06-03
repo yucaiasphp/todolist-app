@@ -182,15 +182,15 @@ export default function TaskList() {
                     )}
                     {task.remind_at && (
                       <span className="task-remind">
-                        ⏰ {dayjs(task.remind_at).format('MM/DD HH:mm')}
+                        ⏰ {dayjs.utc(task.remind_at).local().format('MM/DD HH:mm')}
                       </span>
                     )}
                     <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
-                      创建 {dayjs(task.created_at).format('MM/DD HH:mm')}
+                      创建 {dayjs.utc(task.created_at).local().format('MM/DD HH:mm')}
                     </span>
                     {task.updated_at !== task.created_at && (
                       <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
-                        更新 {dayjs(task.updated_at).format('MM/DD HH:mm')}
+                        更新 {dayjs.utc(task.updated_at).local().format('MM/DD HH:mm')}
                       </span>
                     )}
                   </div>

@@ -73,3 +73,17 @@
 2026-05-27 11:55:56: [Scheduler] Started (checking every 30s)
 2026-05-27 12:03:03: Todolist API running on port 6000
 2026-05-27 12:03:03: [Scheduler] Started (checking every 30s)
+2026-06-03 15:08:27: [Scheduler] ✓ Daily reminder sent for task #24: 民政局项目金额调整 (2026-06-03)
+2026-06-03 15:08:58: [Scheduler] ✓ Daily reminder sent for task #25: 民政局政策汇编整理 (2026-06-03)
+2026-06-03 15:08:59: [Scheduler] ✓ Daily reminder sent for task #26: 民政局可研调整意见修改 (2026-06-03)
+2026-06-03 15:14:30: [Scheduler] ✓ Daily reminder sent for task #27: 信息化服务管理办法修订 (2026-06-03)
+2026-06-03 15:15:02: [Scheduler] ✓ Daily reminder sent for task #28: 课题开题报告 (2026-06-03)
+2026-06-03 15:16:03: [Scheduler] ✓ Daily reminder sent for task #29: 密码方案发给智巡 (2026-06-03)
+2026-06-03 15:22:34: [Scheduler] ✓ Daily reminder sent for task #29: 密码方案发给智巡 (2026-06-03)
+2026-06-03 15:22:35: [Scheduler] ✓ Daily reminder sent for task #25: 民政局政策汇编整理 (2026-06-03)
+2026-06-03 15:22:36: [Scheduler] ✓ Daily reminder sent for task #26: 民政局可研调整意见修改 (2026-06-03)
+2026-06-03 15:22:37: [Scheduler] ✓ Daily reminder sent for task #24: 民政局项目金额调整 (2026-06-03)
+2026-06-03 15:22:37: [Scheduler] ✓ Daily reminder sent for task #27: 信息化服务管理办法修订 (2026-06-03)
+2026-06-03 15:22:38: [Scheduler] ✓ Daily reminder sent for task #28: 课题开题报告 (2026-06-03)
+2026-06-03 15:22:57: Todolist API running on port 6000
+2026-06-03 15:22:57: [Scheduler] Started (checking every 30s, UTC-based)

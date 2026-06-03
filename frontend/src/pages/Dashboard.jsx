@@ -177,18 +177,18 @@ export default function Dashboard() {
                   <div style={{ display: 'flex', gap: 8 }}>
                     <span style={{ color: 'var(--text-muted)', minWidth: 56, flexShrink: 0 }}>提醒时间</span>
                     <span style={{ color: 'var(--amber)', fontFamily: 'var(--font-mono)' }}>
-                      ⏰ {dayjs(detailTask.remind_at).format('YYYY-MM-DD HH:mm')}
+                      ⏰ {dayjs.utc(detailTask.remind_at).local().format('YYYY-MM-DD HH:mm')}
                     </span>
                   </div>
                 )}
                 <div style={{ display: 'flex', gap: 8 }}>
                   <span style={{ color: 'var(--text-muted)', minWidth: 56, flexShrink: 0 }}>创建时间</span>
-                  <span>{dayjs(detailTask.created_at).format('YYYY-MM-DD HH:mm')}</span>
+                  <span>{dayjs.utc(detailTask.created_at).local().format('YYYY-MM-DD HH:mm')}</span>
                 </div>
                 {detailTask.updated_at !== detailTask.created_at && (
                   <div style={{ display: 'flex', gap: 8 }}>
                     <span style={{ color: 'var(--text-muted)', minWidth: 56, flexShrink: 0 }}>更新时间</span>
-                    <span>{dayjs(detailTask.updated_at).format('YYYY-MM-DD HH:mm')}</span>
+                    <span>{dayjs.utc(detailTask.updated_at).local().format('YYYY-MM-DD HH:mm')}</span>
                   </div>
                 )}
                 {detailTask.content && (

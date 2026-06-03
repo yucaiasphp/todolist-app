@@ -35,7 +35,7 @@ export default function TaskModal() {
           domain: editingTask.domain || (domains[0]?.label || '个人事项'),
           contact_id: editingTask.contact_id || '',
           contact_name: editingTask.contact_name || '',
-          remind_at: editingTask.remind_at ? dayjs(editingTask.remind_at).format('YYYY-MM-DDTHH:mm') : '',
+          remind_at: editingTask.remind_at ? dayjs.utc(editingTask.remind_at).local().format('YYYY-MM-DDTHH:mm') : '',
           priority: editingTask.priority || 'normal'
         });
       } else {
@@ -102,7 +102,7 @@ export default function TaskModal() {
         content: form.content,
         domain: form.domain,
         contact_id: contactId,
-        remind_at: form.remind_at ? new Date(form.remind_at).toISOString() : null,
+        remind_at: form.remind_at ? dayjs.tz(form.remind_at, 'Asia/Shanghai').toISOString() : null,
         priority: form.priority
       };
 

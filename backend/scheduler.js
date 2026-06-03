@@ -6,38 +6,28 @@ let isRunning = false;
 let checkCount = 0;
 let started = false;
 
-const BEIJING_OFFSET_MS = 8 * 60 * 60 * 1000;
-
 /**
- * Get Beijing date string (YYYY-MM-DD) from a Date
+ * Schema B (2026-06-03 fix): remind_at is a UTC ISO string.
+ * - Scheduler compares remind_at UTC HH:MM with current UTC HH:MM directly
+ * - No timezone offset manipulation
+ *
+ * Daily repeat: once a reminder is sent for a given (task, today_utc), don't send again.
  */
-function getBeijingDate(d) {
-  return new Date(d.getTime() + BEIJING_OFFSET_MS).toISOString().slice(0, 10);
+
+function getUtcDateStr(d) {
+  return d.toISOString().slice(0, 10);
 }
 
-/**
- * Get Beijing HH:MM from a Date
- */
-function getBeijingHHMM(d) {
-  return new Date(d.getTime() + BEIJING_OFFSET_MS).toISOString().slice(11, 16);
+function getUtcHHMM(d) {
+  return d.toISOString().slice(11, 16);
 }
 
-/**
- * Parse remind_at string to get Beijing HH:MM
- * remind_at is stored as UTC ISO string (e.g. "2026-05-27T09:17:00.000Z")
- * User intended 17:17 Beijing time → stored as 09:17 UTC
- * So we add 8h offset to get the original Beijing HH:MM
- */
-function getRemindAtBeijingHHMM(remindAtStr) {
-  const d = new Date(remindAtStr);
-  return new Date(d.getTime() + BEIJING_OFFSET_MS).toISOString().slice(11, 16);
+function getRemindAtUtcHHMM(remindAtStr) {
+  return new Date(remindAtStr).toISOString().slice(11, 16);
 }
 
-/**
- * Get current Beijing time as ISO-like string (for DB storage)
- */
-function getBeijingNow() {
-  return new Date(Date.now() + BEIJING_OFFSET_MS).toISOString().replace('T', ' ').slice(0, 19);
+function getUtcNowSql() {
+  return new Date().toISOString().replace('T', ' ').slice(0, 19);
 }
 
 async function checkReminders() {
@@ -47,8 +37,8 @@ async function checkReminders() {
 
   try {
     const now = new Date();
-    const todayStr = getBeijingDate(now);
-    const currentHHMM = getBeijingHHMM(now);
+    const todayStr = getUtcDateStr(now);
+    const currentHHMM = getUtcHHMM(now);
 
     const user = db.prepare(
       'SELECT feishu_app_id, feishu_app_secret, feishu_receive_id, feishu_receive_id_type FROM users WHERE notify_enabled = 1 AND feishu_app_id != ? AND feishu_app_secret != ? AND feishu_receive_id != ? LIMIT 1'
@@ -69,10 +59,9 @@ async function checkReminders() {
 
     for (const task of dueTasks) {
       try {
-        // Convert remind_at (UTC) back to Beijing HH:MM for comparison
-        const remindHHMM = getRemindAtBeijingHHMM(task.remind_at);
+        const remindHHMM = getRemindAtUtcHHMM(task.remind_at);
         if (currentHHMM < remindHHMM) {
-          continue; // Not yet time today
+          continue;
         }
       } catch (e) {
         continue;
@@ -86,14 +75,14 @@ async function checkReminders() {
           receiveIdType: user.feishu_receive_id_type || 'open_id',
         }, task);
         db.prepare('UPDATE tasks SET last_daily_remind_date = ?, reminder_sent_at = ? WHERE id = ?')
-          .run(todayStr, getBeijingNow(), task.id);
-        console.log(`[Scheduler] ✓ Daily reminder sent for task #${task.id}: ${task.title} (${todayStr})`);
+          .run(todayStr, getUtcNowSql(), task.id);
+        console.log('[Scheduler] Daily reminder sent for task #' + task.id + ': ' + task.title + ' (' + todayStr + ' UTC)');
       } catch (err) {
-        console.error(`[Scheduler] ✕ Failed for task #${task.id}: ${err.message}`);
+        console.error('[Scheduler] Failed for task #' + task.id + ': ' + err.message);
       }
     }
   } catch (err) {
-    console.error(`[Scheduler] Error: ${err.message}`);
+    console.error('[Scheduler] Error: ' + err.message);
   } finally {
     isRunning = false;
   }
@@ -106,15 +95,16 @@ function scheduleNext(intervalMs) {
   }, intervalMs);
 }
 
-function startScheduler(intervalMs = 30000) {
+function startScheduler(intervalMs) {
   if (started) return;
   started = true;
+  intervalMs = intervalMs || 30000;
 
-  console.log(`[Scheduler] Started (checking every ${intervalMs / 1000}s)`);
-  checkReminders().then(() => {
+  console.log('[Scheduler] Started (checking every ' + (intervalMs / 1000) + 's, UTC-based)');
+  checkReminders().then(function () {
     scheduleNext(intervalMs);
-  }).catch(err => {
-    console.error('[Scheduler] Initial check error:', err.message);
+  }).catch(function (err) {
+    console.error('[Scheduler] Initial check error: ' + err.message);
     scheduleNext(intervalMs);
   });
 }
@@ -131,4 +121,4 @@ function resetReminder(taskId) {
   db.prepare('UPDATE tasks SET reminder_sent_at = NULL, last_daily_remind_date = NULL WHERE id = ?').run(taskId);
 }
 
-module.exports = { startScheduler, stopScheduler, checkReminders, resetReminder };
+module.exports = { startScheduler: startScheduler, stopScheduler: stopScheduler, checkReminders: checkReminders, resetReminder: resetReminder };
