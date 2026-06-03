@@ -20,6 +20,7 @@ async function getTenantToken(appId, appSecret) {
       path: '/open-apis/auth/v3/tenant_access_token/internal',
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(body) },
+      timeout: 10000, // 10s connect timeout
     }, (res) => {
       let data = '';
       res.on('data', chunk => { data += chunk; });
@@ -40,7 +41,9 @@ async function getTenantToken(appId, appSecret) {
         }
       });
     });
+    req.setTimeout(10000, () => { req.destroy(new Error('Feishu API timeout (10s)')); });
     req.on('error', reject);
+    req.on('timeout', () => req.destroy(new Error('Feishu API timeout')));
     req.write(body);
     req.end();
   });
@@ -67,6 +70,7 @@ async function sendFeishuMessage({ appId, appSecret, receiveId, receiveIdType, m
         'Content-Type': 'application/json',
         'Content-Length': Buffer.byteLength(body),
       },
+      timeout: 10000,
     }, (res) => {
       let data = '';
       res.on('data', chunk => { data += chunk; });
@@ -83,7 +87,9 @@ async function sendFeishuMessage({ appId, appSecret, receiveId, receiveIdType, m
         }
       });
     });
+    req.setTimeout(10000, () => { req.destroy(new Error('Feishu API timeout (10s)')); });
     req.on('error', reject);
+    req.on('timeout', () => req.destroy(new Error('Feishu API timeout')));
     req.write(body);
     req.end();
   });

@@ -27,7 +27,23 @@ export const useStore = create((set, get) => ({
     localStorage.removeItem('token');
     localStorage.removeItem('username');
     localStorage.removeItem('isAdmin');
+    localStorage.removeItem('lastActivityAt');
     set({ token: null, username: null, isAdmin: false, isAuthenticated: false });
+  },
+
+  // Update last activity timestamp (called by App.jsx on user input)
+  touchActivity: () => {
+    localStorage.setItem('lastActivityAt', String(Date.now()));
+  },
+
+  // Check inactivity and logout if exceeded (returns true if logged out)
+  checkInactivity: (timeoutMs) => {
+    const last = parseInt(localStorage.getItem('lastActivityAt') || '0', 10);
+    if (last > 0 && Date.now() - last > timeoutMs) {
+      get().logout();
+      return true;
+    }
+    return false;
   },
 
   // Domains

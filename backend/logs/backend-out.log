@@ -87,3 +87,12 @@
 2026-06-03 15:22:38: [Scheduler] ✓ Daily reminder sent for task #28: 课题开题报告 (2026-06-03)
 2026-06-03 15:22:57: Todolist API running on port 6000
 2026-06-03 15:22:57: [Scheduler] Started (checking every 30s, UTC-based)
+2026-06-03 15:34:01: Todolist API running on port 6000
+2026-06-03 15:34:01: [Scheduler] Started (checking every 30s, UTC-based, future-date guarded)
+2026-06-03 15:56:44: Todolist API running on port 6000
+2026-06-03 15:56:44: [Scheduler] Started (checking every 30s, UTC-based, future-date guarded)
+2026-06-03 15:57:01: [Feishu Card] Multi-user system but task owner has no feishu_open_id — refusing
+2026-06-03 15:57:01: [Feishu Card] Multi-user system but task owner has no feishu_open_id — refusing
+2026-06-03 15:58:54: [Feishu Card] IDOR blocked: operator=ou_attacker, owner=ou_ee746008baf40afeceabb47ebfeb6877
+2026-06-03 15:58:55: [Feishu Card] Action: completed, Task: 24, User: ou_ee746008baf40afeceabb47ebfeb6877, Owner: asphp
+2026-06-03 15:58:55: [Feishu Card] Task #24 marked completed (changed: 1)

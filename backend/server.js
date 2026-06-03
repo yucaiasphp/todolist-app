@@ -5,8 +5,15 @@ const path = require('path');
 const app = express();
 const PORT = process.env.PORT || 6000;
 
+// CORS: allow same-origin (VPS01 + Vite dev) + production domain. Override via CORS_ORIGIN env.
+const allowedOrigins = (process.env.CORS_ORIGIN || 'https://todolist.asphp.xyz,http://localhost:6177,http://localhost:6000').split(',').map(s => s.trim());
 app.use(cors({
-  origin: '*',
+  origin: function (origin, cb) {
+    // Allow same-origin / curl / no-origin requests
+    if (!origin) return cb(null, true);
+    if (allowedOrigins.indexOf(origin) !== -1) return cb(null, true);
+    return cb(new Error('CORS: origin not allowed: ' + origin));
+  },
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
   allowedHeaders: ['Content-Type', 'Authorization']
 }));

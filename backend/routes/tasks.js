@@ -67,8 +67,8 @@ router.get('/:id', (req, res) => {
     SELECT t.*, c.name as contact_name
     FROM tasks t
     LEFT JOIN contacts c ON t.contact_id = c.id
-    WHERE t.id = ?
-  `).get(req.params.id);
+    WHERE t.id = ? AND t.user_id = ?
+  `).get(req.params.id, req.user.id);
   if (!task) return res.status(404).json({ error: '任务不存在' });
   res.json(task);
 });

@@ -30,7 +30,7 @@ const ADMIN_NAV_ITEMS = [
 ];
 
 export default function App() {
-  const { isAuthenticated, isAdmin, currentPage, setCurrentPage, logout, username, fetchDomains, setSearchQuery, searchQuery } = useStore();
+  const { isAuthenticated, isAdmin, currentPage, setCurrentPage, logout, username, fetchDomains, setSearchQuery, searchQuery, touchActivity, checkInactivity } = useStore();
   const [searchInput, setSearchInput] = useState('');
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const searchRef = useRef(null);
@@ -43,6 +43,31 @@ export default function App() {
       fetchDomains();
     }
   }, [isAuthenticated, isAdmin]);
+
+  // INACTIVITY TIMEOUT: auto-logout after 60 minutes of no user activity
+  // (mouse, keyboard, touch, scroll events)
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    const INACTIVITY_TIMEOUT_MS = 60 * 60 * 1000; // 60 min
+    // Initial activity stamp
+    if (!localStorage.getItem('lastActivityAt')) {
+      localStorage.setItem('lastActivityAt', String(Date.now()));
+    }
+    const events = ['mousedown', 'keydown', 'touchstart', 'scroll'];
+    const handler = () => touchActivity();
+    events.forEach(ev => window.addEventListener(ev, handler, { passive: true }));
+    // Check every 60s whether inactivity exceeded
+    const interval = setInterval(() => {
+      const loggedOut = checkInactivity(INACTIVITY_TIMEOUT_MS);
+      if (loggedOut) {
+        alert('⏰ 由于长时间无操作，您已被自动登出');
+      }
+    }, 60 * 1000);
+    return () => {
+      events.forEach(ev => window.removeEventListener(ev, handler));
+      clearInterval(interval);
+    };
+  }, [isAuthenticated, touchActivity, checkInactivity]);
 
   // Redirect admin to admin page on login
   useEffect(() => {

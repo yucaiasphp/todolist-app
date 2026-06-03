@@ -37,6 +37,15 @@ async function checkReminders() {
   isRunning = true;
   checkCount++;
 
+  // Watchdog: if a single check takes longer than 25s, force-release isRunning
+  // so the next 30s cycle isn't blocked forever by a hung sendTaskReminder.
+  let watchdogFired = false;
+  const watchdog = setTimeout(() => {
+    watchdogFired = true;
+    console.error('[Scheduler] WATCHDOG: checkReminders exceeded 25s, force-releasing isRunning lock');
+    isRunning = false;
+  }, 25000);
+
   try {
     const now = new Date();
     const todayStr = getUtcDateStr(now);
@@ -78,24 +87,40 @@ async function checkReminders() {
         continue;
       }
 
-      try {
-        await sendTaskReminder({
-          appId: user.feishu_app_id,
-          appSecret: user.feishu_app_secret,
-          receiveId: user.feishu_receive_id,
-          receiveIdType: user.feishu_receive_id_type || 'open_id',
-        }, task);
-        db.prepare('UPDATE tasks SET last_daily_remind_date = ?, reminder_sent_at = ? WHERE id = ?')
-          .run(todayStr, getUtcNowSql(), task.id);
-        console.log('[Scheduler] Daily reminder sent for task #' + task.id + ': ' + task.title + ' (' + todayStr + ' UTC)');
-      } catch (err) {
-        console.error('[Scheduler] Failed for task #' + task.id + ': ' + err.message);
+      // Retry up to 3 times with exponential backoff (1s, 2s, 4s)
+      let lastErr = null;
+      for (let attempt = 1; attempt <= 3; attempt++) {
+        try {
+          await sendTaskReminder({
+            appId: user.feishu_app_id,
+            appSecret: user.feishu_app_secret,
+            receiveId: user.feishu_receive_id,
+            receiveIdType: user.feishu_receive_id_type || 'open_id',
+          }, task);
+          db.prepare('UPDATE tasks SET last_daily_remind_date = ?, reminder_sent_at = ? WHERE id = ?')
+            .run(todayStr, getUtcNowSql(), task.id);
+          console.log('[Scheduler] Daily reminder sent for task #' + task.id + ': ' + task.title + ' (' + todayStr + ' UTC)' + (attempt > 1 ? ' [attempt ' + attempt + ']' : ''));
+          lastErr = null;
+          break;
+        } catch (err) {
+          lastErr = err;
+          console.error('[Scheduler] Failed for task #' + task.id + ' (attempt ' + attempt + '): ' + err.message);
+          if (attempt < 3) {
+            await new Promise(r => setTimeout(r, Math.pow(2, attempt - 1) * 1000));
+          }
+        }
+      }
+      if (lastErr) {
+        console.error('[Scheduler] Giving up on task #' + task.id + ' after 3 attempts');
       }
     }
   } catch (err) {
     console.error('[Scheduler] Error: ' + err.message);
   } finally {
-    isRunning = false;
+    if (!watchdogFired) {
+      clearTimeout(watchdog);
+      isRunning = false;
+    }
   }
 }
 

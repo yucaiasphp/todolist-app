@@ -4,7 +4,11 @@ const bcrypt = require('bcryptjs');
 const db = require('../db');
 
 const router = express.Router();
-const JWT_SECRET = process.env.JWT_SECRET || 'todolist-secret-key-2026';
+if (!process.env.JWT_SECRET) {
+  console.error('FATAL: JWT_SECRET environment variable is required. Refusing to start with hardcoded fallback.');
+  process.exit(1);
+}
+const JWT_SECRET = process.env.JWT_SECRET;
 
 // ---- Captcha (in-memory, math-based) ----
 const captchaStore = new Map();

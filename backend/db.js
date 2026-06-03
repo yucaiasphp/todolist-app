@@ -107,6 +107,9 @@ function addColumnIfMissing(table, column, definition) {
 addColumnIfMissing('users', 'is_admin', 'INTEGER DEFAULT 0');
 addColumnIfMissing('users', 'status', "TEXT DEFAULT 'active'");
 addColumnIfMissing('users', 'last_login', 'DATETIME DEFAULT NULL');
+
+addColumnIfMissing('users', 'feishu_open_id', "TEXT DEFAULT ''");
+addColumnIfMissing('users', 'feishu_encrypt_key', "TEXT DEFAULT ''");
 addColumnIfMissing('tasks', 'user_id', 'INTEGER DEFAULT 1');
 addColumnIfMissing('contacts', 'user_id', 'INTEGER DEFAULT 1');
 
