@@ -6,7 +6,7 @@ const app = express();
 const PORT = process.env.PORT || 6000;
 
 // CORS: allow same-origin (VPS01 + Vite dev) + production domain. Override via CORS_ORIGIN env.
-const allowedOrigins = (process.env.CORS_ORIGIN || 'https://todolist.asphp.xyz,http://localhost:6177,http://localhost:6000').split(',').map(s => s.trim());
+const allowedOrigins = (process.env.CORS_ORIGIN || 'https://todo.asphp.xyz,http://localhost:6177,http://localhost:6000').split(',').map(s => s.trim());
 app.use(cors({
   origin: function (origin, cb) {
     // Allow same-origin / curl / no-origin requests

@@ -1,18 +1,22 @@
 #!/bin/bash
-# Todolist SQLite auto-backup script
-# Keeps 7 daily backups
-
-BACKUP_DIR="/root/.openclaw/workspace-ky/code/todolist-app/backups"
-DB_FILE="/root/.openclaw/workspace-ky/code/todolist-app/backend/data/todolist.db"
+# Todolist SQLite auto-backup (WAL-safe via sqlite3 .backup)
+# Keeps last 7 daily backups. Location: /opt/todolist-app/backups/
+BACKUP_DIR="/opt/todolist-app/backups"
+DB_FILE="/opt/todolist-app/backend/data/todolist.db"
 DATE=$(date +%Y%m%d)
 
 mkdir -p "$BACKUP_DIR"
 
-if [ -f "$DB_FILE" ]; then
-  cp "$DB_FILE" "$BACKUP_DIR/todolist-${DATE}.db"
-  echo "[$(date)] Backup done: todolist-${DATE}.db"
-else
+if [ ! -f "$DB_FILE" ]; then
   echo "[$(date)] ERROR: Database not found at $DB_FILE"
+  exit 1
+fi
+
+# sqlite3 .backup is safe with WAL (consistent snapshot, no need to stop the app)
+if sqlite3 "$DB_FILE" ".backup $BACKUP_DIR/todolist-${DATE}.db"; then
+  echo "[$(date)] Backup done: todolist-${DATE}.db ($(du -h "$BACKUP_DIR/todolist-${DATE}.db" | cut -f1))"
+else
+  echo "[$(date)] ERROR: sqlite3 .backup failed"
   exit 1
 fi
 
