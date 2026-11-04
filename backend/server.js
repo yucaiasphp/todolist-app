@@ -7,7 +7,7 @@ const PORT = process.env.PORT || 6000;
 
 // CORS: allow same-origin (VPS01 + Vite dev) + production domain. Override via CORS_ORIGIN env.
 const allowedOrigins = (process.env.CORS_ORIGIN || 'https://todo.asphp.xyz,http://localhost:6177,http://localhost:6000').split(',').map(s => s.trim());
-app.use(cors({
+const baseCors = cors({
   origin: function (origin, cb) {
     // Allow same-origin / curl / no-origin requests
     if (!origin) return cb(null, true);
@@ -15,8 +15,18 @@ app.use(cors({
     return cb(new Error('CORS: origin not allowed: ' + origin));
   },
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
-  allowedHeaders: ['Content-Type', 'Authorization']
-}));
+  allowedHeaders: ['Content-Type', 'Authorization', 'X-API-Key'],
+});
+// AI open API: any origin (API-key auth, no cookies; key must be sent explicitly)
+const aiCors = cors({
+  origin: true,
+  methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'Authorization', 'X-API-Key'],
+});
+app.use((req, res, next) => {
+  if (req.path.startsWith('/api/ai')) return aiCors(req, res, next);
+  return baseCors(req, res, next);
+});
 app.use(express.json());
 
 app.get('/api/health', (req, res) => {
@@ -35,6 +45,7 @@ app.use('/api/tasks', tasksRouter);
 app.use('/api/contacts', contactsRouter);
 app.use('/api/domains', domainsRouter);
 app.use('/api/settings', settingsRouter);
+app.use('/api/ai', require('./routes/ai-api'));
 app.use('/api/feishu/card-action', require('./routes/feishu-card'));
 app.use('/api/admin', authMiddleware, adminRouter);
 

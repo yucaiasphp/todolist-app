@@ -78,6 +78,14 @@ export const updateSettings = (data) =>
 export const testNotify = () =>
   api.post('/settings/test-notify').then(r => r.data);
 
+// AI API keys
+export const getApiKeys = () =>
+  api.get('/settings/api-keys').then(r => r.data);
+export const createApiKey = (name) =>
+  api.post('/settings/api-keys', { name }).then(r => r.data);
+export const deleteApiKey = (id) =>
+  api.delete(`/settings/api-keys/${id}`).then(r => r.data);
+
 // Admin
 export const adminGetUsers = () =>
   api.get('/admin/users').then(r => r.data);

@@ -198,6 +198,9 @@ export default function Settings() {
         </div>
       </div>
 
+      {/* AI open API keys */}
+      <AiApiKeysCard />
+
       {/* Account info */}
       <div className="card" style={{ marginBottom: 20 }}>
         <div className="card-header">
@@ -284,6 +287,216 @@ function ChangePasswordCard() {
             {loading ? '修改中...' : '修改密码'}
           </button>
         </form>
+      </div>
+    </div>
+  );
+}
+
+function AiApiKeysCard() {
+  const [keys, setKeys] = useState([]);
+  const [name, setName] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [creating, setCreating] = useState(false);
+  const [freshKey, setFreshKey] = useState(null);
+  const [copied, setCopied] = useState(false);
+  const [error, setError] = useState('');
+  const [showUsage, setShowUsage] = useState(false);
+
+  const BASE_URL = 'https://todo.asphp.xyz/api/ai';
+
+  const loadKeys = async () => {
+    setLoading(true);
+    try {
+      const list = await api.getApiKeys();
+      setKeys(list);
+    } catch (err) {
+      setError(err.response?.data?.error || '加载失败');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => { loadKeys(); }, []);
+
+  const handleCreate = async () => {
+    setError('');
+    if (!name.trim()) { setError('请填写 AI 程序名称'); return; }
+    setCreating(true);
+    try {
+      const created = await api.createApiKey(name.trim());
+      setFreshKey(created);
+      setName('');
+      setCopied(false);
+      await loadKeys();
+    } catch (err) {
+      setError(err.response?.data?.error || '创建失败');
+    } finally {
+      setCreating(false);
+    }
+  };
+
+  const handleRevoke = async (id, keyName) => {
+    if (!window.confirm(`确定吊销「${keyName}」的 API Key？吊销后对应程序将立即无法访问。`)) return;
+    try {
+      await api.deleteApiKey(id);
+      await loadKeys();
+    } catch (err) {
+      setError(err.response?.data?.error || '吊销失败');
+    }
+  };
+
+  const copyKey = async () => {
+    if (!freshKey?.key) return;
+    try {
+      await navigator.clipboard.writeText(freshKey.key);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      setError('复制失败，请手动选择复制');
+    }
+  };
+
+  const usageExample = [
+    `curl -X POST ${BASE_URL}/todos \\`,
+    `  -H "Authorization: Bearer ${freshKey?.key || 'tdl_你的密钥'}" \\`,
+    `  -H "Content-Type: application/json" \\`,
+    `  -d '{"title":"写入一条待办","domain":"个人事项","priority":"normal"}'`,
+    '',
+    '# 其他接口：',
+    `# GET    ${BASE_URL}/todos          列表`,
+    `# PUT    ${BASE_URL}/todos/:id      更新（status: pending/completed/cancelled）`,
+    `# DELETE ${BASE_URL}/todos/:id      删除`,
+  ].join('\n');
+
+  return (
+    <div className="card" style={{ marginBottom: 20 }}>
+      <div className="card-header">
+        <span className="card-title">AI 开放接口</span>
+      </div>
+      <div className="card-body">
+        <div style={{ fontSize: 13, color: 'var(--text-secondary)', lineHeight: 1.8, marginBottom: 16 }}>
+          <p style={{ marginBottom: 6 }}>
+            为不同的 AI 程序创建独立 API Key，即可远程读写/删除你的待办。
+            密钥仅创建时完整显示一次，服务器只保存哈希；可随时吊销单个程序的权限。
+          </p>
+          <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
+            接口地址：<code style={{ fontFamily: 'var(--font-mono)', color: 'var(--accent-600)' }}>{BASE_URL}</code>
+            <span style={{ marginLeft: 12 }}>限流：120 次/分钟 · 仅 HTTPS</span>
+          </div>
+        </div>
+
+        {freshKey && (
+          <div style={{
+            marginBottom: 16, padding: '12px 14px', borderRadius: 'var(--radius)',
+            background: 'var(--amber-bg)', border: '1px solid rgba(217,119,6,0.25)',
+          }}>
+            <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--amber)', marginBottom: 8 }}>
+              「{freshKey.name}」密钥创建成功 — 仅显示一次，请立即复制保存
+            </div>
+            <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginBottom: 8 }}>
+              <input
+                readOnly
+                value={freshKey.key}
+                style={{
+                  flex: 1, fontFamily: 'var(--font-mono)', fontSize: 12, padding: '8px 10px',
+                  border: '1px solid var(--border)', borderRadius: 'var(--radius)',
+                  background: 'var(--bg-surface)', color: 'var(--text-primary)',
+                }}
+                onFocus={e => e.target.select()}
+              />
+              <button className="btn btn-primary" onClick={copyKey} style={{ padding: '6px 14px' }}>
+                {copied ? '已复制' : '复制'}
+              </button>
+              <button className="btn" onClick={() => setFreshKey(null)} style={{ padding: '6px 14px' }}>
+                知道了
+              </button>
+            </div>
+            <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>
+              关闭后将无法再次查看完整密钥；丢失只能重新创建。
+            </div>
+          </div>
+        )}
+
+        {error && (
+          <div style={{
+            marginBottom: 12, padding: '8px 12px', borderRadius: 'var(--radius)', fontSize: 13,
+            background: 'var(--red-bg)', color: 'var(--red)', border: '1px solid rgba(220,38,38,0.15)',
+          }}>
+            ✕ {error}
+          </div>
+        )}
+
+        <div style={{ display: 'flex', gap: 8, marginBottom: 16 }}>
+          <input
+            className="form-input"
+            value={name}
+            onChange={e => setName(e.target.value)}
+            placeholder="AI 程序名称，如：Claude、GPT、MiMo"
+            maxLength={50}
+            style={{ flex: 1 }}
+            onKeyDown={e => { if (e.key === 'Enter') handleCreate(); }}
+          />
+          <button className="btn btn-primary" onClick={handleCreate} disabled={creating}>
+            {creating ? '创建中...' : '创建密钥'}
+          </button>
+        </div>
+
+        {keys.length === 0 && !loading && (
+          <div style={{ fontSize: 13, color: 'var(--text-muted)', padding: '8px 0' }}>
+            还没有 API Key。创建后即可在其他 AI 工具中调用。
+          </div>
+        )}
+
+        {keys.map(k => (
+          <div key={k.id} style={{
+            display: 'flex', alignItems: 'center', gap: 12, padding: '10px 0',
+            borderBottom: '1px solid var(--border-light)', fontSize: 13,
+          }}>
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <div style={{ fontWeight: 500, color: 'var(--text-primary)' }}>
+                {k.name}
+                {k.revoked ? (
+                  <span style={{ marginLeft: 8, fontSize: 11, color: 'var(--red)' }}>已吊销</span>
+                ) : null}
+              </div>
+              <div style={{ fontSize: 12, color: 'var(--text-muted)', fontFamily: 'var(--font-mono)' }}>
+                {k.key_prefix}
+                <span style={{ fontFamily: 'var(--font-sans)', marginLeft: 10 }}>
+                  创建于 {k.created_at ? k.created_at.slice(0, 10) : '—'}
+                  {k.last_used_at ? ` · 最近使用 ${String(k.last_used_at).slice(0, 16).replace('T', ' ')}` : ' · 未使用'}
+                </span>
+              </div>
+            </div>
+            <button
+              className="btn"
+              onClick={() => handleRevoke(k.id, k.name)}
+              style={{ color: 'var(--red)', padding: '4px 12px', fontSize: 12 }}
+            >
+              吊销
+            </button>
+          </div>
+        ))}
+
+        <div style={{ marginTop: 16 }}>
+          <button
+            className="btn"
+            onClick={() => setShowUsage(!showUsage)}
+            style={{ fontSize: 12, padding: '4px 10px' }}
+          >
+            {showUsage ? '收起调用示例' : '查看调用示例'}
+          </button>
+          {showUsage && (
+            <pre style={{
+              marginTop: 10, padding: '12px 14px', borderRadius: 'var(--radius)',
+              background: 'var(--bg-elevated)', border: '1px solid var(--border)',
+              fontSize: 12, lineHeight: 1.7, overflowX: 'auto',
+              fontFamily: 'var(--font-mono)', color: 'var(--text-secondary)',
+              whiteSpace: 'pre-wrap', wordBreak: 'break-all',
+            }}>
+{usageExample}
+            </pre>
+          )}
+        </div>
       </div>
     </div>
   );
