@@ -111,8 +111,8 @@ router.post('/', (req, res) => {
     console.log('[Feishu Card] Action: ' + actionType + ', Task: ' + taskId + ', User: ' + openId + ', Owner: ' + owner.username);
 
     if (actionType === 'completed') {
-      const result = db.prepare('UPDATE tasks SET status = ?, updated_at = ? WHERE id = ? AND status != ?')
-        .run('completed', new Date().toISOString(), taskId, 'completed');
+      const result = db.prepare(`UPDATE tasks SET status = ?, completed_at = ?, updated_at = ? WHERE id = ? AND status != ?`)
+        .run('completed', new Date().toISOString().replace('T', ' ').slice(0, 19), new Date().toISOString(), taskId, 'completed');
       console.log('[Feishu Card] Task #' + taskId + ' marked completed (changed: ' + result.changes + ')');
       return res.json({
         toast: { type: 'success', content: '✅ 任务已标记完成，不再提醒' },

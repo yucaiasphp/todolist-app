@@ -160,6 +160,41 @@ export const useStore = create((set, get) => ({
     }));
   },
 
+  // History library (auto-archived tasks: completed ≥ 7 days ago)
+  historyTasks: [],
+  historyLoading: false,
+  historySearch: '',
+  setHistorySearch: (q) => set({ historySearch: q }),
+
+  fetchHistory: async () => {
+    set({ historyLoading: true });
+    try {
+      const { historySearch } = get();
+      const query = { archived: '1' };
+      if (historySearch) query.search = historySearch;
+      const historyTasks = await api.getTasks(query);
+      set({ historyTasks, historyLoading: false });
+    } catch (err) {
+      set({ historyLoading: false });
+      throw err;
+    }
+  },
+
+  // Restore an archived task back to the active list as pending
+  restoreFromHistory: async (id) => {
+    await api.updateTask(id, { status: 'pending' });
+    set(state => ({
+      historyTasks: state.historyTasks.filter(t => t.id !== id)
+    }));
+  },
+
+  deleteHistoryTask: async (id) => {
+    await api.deleteTask(id);
+    set(state => ({
+      historyTasks: state.historyTasks.filter(t => t.id !== id)
+    }));
+  },
+
   // Contacts
   contacts: [],
   contactsLoading: false,

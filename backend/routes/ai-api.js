@@ -86,9 +86,10 @@ router.get('/me', (req, res) => {
   });
 });
 
-// List todos
+// List todos (archived=1 → history library; default → active list only)
 router.get('/todos', (req, res) => {
-  const { domain, status, priority, search, sort, limit = 100, offset = 0 } = req.query;
+  const { domain, status, priority, search, sort, limit = 100, offset = 0, archived } = req.query;
+  const wantArchived = archived === '1' || archived === 'true';
   let sql = `
     SELECT t.*, c.name as contact_name, c.domain as contact_domain
     FROM tasks t
@@ -97,6 +98,7 @@ router.get('/todos', (req, res) => {
   `;
   const params = [req.user.id];
 
+  sql += wantArchived ? ' AND t.archived = 1' : ' AND t.archived = 0';
   if (domain && domain !== 'all') {
     sql += ' AND t.domain = ?';
     params.push(domain);
@@ -180,6 +182,21 @@ router.put('/todos/:id', (req, res) => {
 
   const newRemindAt = remind_at !== undefined ? toUTC(remind_at) : existing.remind_at;
 
+  // Maintain history-archive fields on status transitions
+  const effectiveStatus = status || existing.status;
+  let completedAt = existing.completed_at;
+  let archived = existing.archived;
+  let archivedAt = existing.archived_at;
+  if (effectiveStatus !== existing.status) {
+    if (effectiveStatus === 'completed') {
+      completedAt = new Date().toISOString().replace('T', ' ').slice(0, 19);
+    } else {
+      completedAt = null;
+      archived = 0;
+      archivedAt = null;
+    }
+  }
+
   db.prepare(`
     UPDATE tasks SET
       title = COALESCE(?, title),
@@ -190,6 +207,9 @@ router.put('/todos/:id', (req, res) => {
       reminder_sent_at = CASE WHEN ? != ? THEN NULL ELSE reminder_sent_at END,
       status = COALESCE(?, status),
       priority = COALESCE(?, priority),
+      completed_at = ?,
+      archived = ?,
+      archived_at = ?,
       updated_at = CURRENT_TIMESTAMP
     WHERE id = ? AND user_id = ?
   `).run(
@@ -199,7 +219,9 @@ router.put('/todos/:id', (req, res) => {
     contact_id !== undefined ? (contact_id || null) : existing.contact_id,
     newRemindAt,
     newRemindAt, existing.remind_at || '',
-    status || null, priority || null, req.params.id, req.user.id
+    status || null, priority || null,
+    completedAt, archived, archivedAt,
+    req.params.id, req.user.id
   );
 
   const task = db.prepare(`

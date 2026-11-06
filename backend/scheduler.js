@@ -32,6 +32,40 @@ function getUtcNowSql() {
   return new Date().toISOString().replace('T', ' ').slice(0, 19);
 }
 
+/**
+ * History archive: completed tasks move to the history library 7 days after
+ * completion (completed_at <= now - 7 days), and disappear from the task list.
+ * Checked twice a day (not every reminder cycle) — a task may sit eligible for
+ * up to ~12h before being archived, which is fine for a 7-day threshold.
+ */
+const ARCHIVE_INTERVAL_MS = 12 * 60 * 60 * 1000;
+let lastArchiveRunAt = 0;
+
+function archiveCompletedTasks() {
+  try {
+    const result = db.prepare(`
+      UPDATE tasks SET archived = 1, archived_at = CURRENT_TIMESTAMP
+      WHERE status = 'completed'
+        AND archived = 0
+        AND completed_at IS NOT NULL
+        AND completed_at <= datetime('now', '-7 days')
+    `).run();
+    if (result.changes > 0) {
+      console.log('[Scheduler] Archived ' + result.changes + ' completed task(s) to history library');
+    }
+    return result.changes;
+  } catch (err) {
+    console.error('[Scheduler] archiveCompletedTasks error: ' + err.message);
+    return 0;
+  }
+}
+
+function maybeArchiveCompletedTasks() {
+  if (Date.now() - lastArchiveRunAt < ARCHIVE_INTERVAL_MS) return;
+  lastArchiveRunAt = Date.now();
+  archiveCompletedTasks();
+}
+
 async function checkReminders() {
   if (isRunning) return;
   isRunning = true;
@@ -47,6 +81,10 @@ async function checkReminders() {
   }, 25000);
 
   try {
+    // History archive: at most once per 12h (first run happens at startup);
+    // independent of notify config so archiving works even without Feishu set up
+    maybeArchiveCompletedTasks();
+
     const now = new Date();
     const todayStr = getUtcDateStr(now);
     const currentHHMM = getUtcHHMM(now);
@@ -136,7 +174,7 @@ function startScheduler(intervalMs) {
   started = true;
   intervalMs = intervalMs || 30000;
 
-  console.log('[Scheduler] Started (checking every ' + (intervalMs / 1000) + 's, UTC-based, future-date guarded)');
+  console.log('[Scheduler] Started (reminders every ' + (intervalMs / 1000) + 's, archive every ' + (ARCHIVE_INTERVAL_MS / 3600000) + 'h, UTC-based, future-date guarded)');
   checkReminders().then(function () {
     scheduleNext(intervalMs);
   }).catch(function (err) {
@@ -157,4 +195,4 @@ function resetReminder(taskId) {
   db.prepare('UPDATE tasks SET reminder_sent_at = NULL, last_daily_remind_date = NULL WHERE id = ?').run(taskId);
 }
 
-module.exports = { startScheduler: startScheduler, stopScheduler: stopScheduler, checkReminders: checkReminders, resetReminder: resetReminder };
+module.exports = { startScheduler: startScheduler, stopScheduler: stopScheduler, checkReminders: checkReminders, resetReminder: resetReminder, archiveCompletedTasks: archiveCompletedTasks };

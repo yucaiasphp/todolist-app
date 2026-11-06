@@ -125,6 +125,19 @@ addColumnIfMissing('users', 'feishu_encrypt_key', "TEXT DEFAULT ''");
 addColumnIfMissing('tasks', 'user_id', 'INTEGER DEFAULT 1');
 addColumnIfMissing('contacts', 'user_id', 'INTEGER DEFAULT 1');
 
+// History archive: completed tasks move to history 7 days after completion
+addColumnIfMissing('tasks', 'completed_at', 'DATETIME DEFAULT NULL');
+addColumnIfMissing('tasks', 'archived', 'INTEGER DEFAULT 0');
+addColumnIfMissing('tasks', 'archived_at', 'DATETIME DEFAULT NULL');
+
+// Backfill: legacy completed tasks get completed_at from their last update (UTC)
+db.prepare(`
+  UPDATE tasks SET completed_at = updated_at
+  WHERE status = 'completed' AND completed_at IS NULL
+`).run();
+
+db.exec(`CREATE INDEX IF NOT EXISTS idx_tasks_archived ON tasks(user_id, archived)`);
+
 // Ensure first user is admin
 db.prepare('UPDATE users SET is_admin = 1 WHERE id = 1 AND is_admin = 0').run();
 

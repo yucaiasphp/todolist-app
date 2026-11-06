@@ -4,6 +4,7 @@ import Login from './pages/Login';
 import Register from './pages/Register';
 import Dashboard from './pages/Dashboard';
 import TaskList from './pages/TaskList';
+import HistoryList from './pages/HistoryList';
 import ContactList from './pages/ContactList';
 import DomainManagement from './pages/DomainManagement';
 import Settings from './pages/Settings';
@@ -17,6 +18,7 @@ import AdminInviteCodes from './pages/AdminInviteCodes';
 const NAV_ITEMS = [
   { id: 'dashboard', icon: '◈', label: '仪表盘' },
   { id: 'tasks', icon: '◻', label: '任务列表' },
+  { id: 'history', icon: '▤', label: '历史库' },
   { id: 'contacts', icon: '◎', label: '关系人' },
   { id: 'domains', icon: '▦', label: '工作域' },
   { id: 'settings', icon: '⚙', label: '设置' },
@@ -201,6 +203,7 @@ export default function App() {
           {/* Normal user pages */}
           {!isAdmin && currentPage === 'dashboard' && <Dashboard />}
           {!isAdmin && currentPage === 'tasks' && <TaskList />}
+          {!isAdmin && currentPage === 'history' && <HistoryList />}
           {!isAdmin && currentPage === 'contacts' && <ContactList />}
           {!isAdmin && currentPage === 'domains' && <DomainManagement />}
           {!isAdmin && currentPage === 'settings' && <Settings />}
